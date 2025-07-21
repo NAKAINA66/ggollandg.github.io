@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>TACHADIA</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f9f9f9;
+      padding: 20px;
+    }
+    .container {
+      max-width: 550px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    button {
+      width: 100%;
+      margin: 8px 0;
+      padding: 12px;
+      font-size: 16px;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #profileBtn { background-color: #007bff; }
+    #dangerBtn { background-color: #dc3545; }
+    #saveBtn { background-color: #28a745; }
+    .backBtn { background-color: #6c757d; }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    .hidden { display: none; }
+    #locationResult {
+      background: #f1f1f1;
+      padding: 10px;
+      margin-top: 10px;
+      border-radius: 5px;
+    }
+    .send-buttons a {
+      display: inline-block;
+      margin-top: 10px;
+      text-decoration: none;
+      color: white;
+      padding: 10px;
+      border-radius: 5px;
+      margin-right: 5px;
+    }
+    .wa { background-color: #25D366; }
+    .sms { background-color: #17a2b8; }
+    .mail { background-color: #6f42c1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>SOUDANIA</h1>
+
+    <div id="mainMenu">
+      <button id="profileBtn">Créer un nouveau profil</button>
+      <button id="dangerBtn">Je suis en danger</button>
+    </div>
+
+    <form id="profileForm" class="hidden">
+      <input type="text" id="firstName" placeholder="Prénom" required />
+      <input type="text" id="lastName" placeholder="Nom" required />
+      <input type="date" id="birthDate" required />
+      <input type="text" id="birthPlace" placeholder="Lieu de naissance" required />
+      <select id="maritalStatus" required>
+        <option value="">Situation matrimoniale</option>
+        <option value="Célibataire">Célibataire</option>
+        <option value="Marié(e)">Marié(e)</option>
+        <option value="Divorcé(e)">Divorcé(e)</option>
+      </select>
+      <input type="text" id="emergencyContact" placeholder="Contact d'urgence" required />
+      <button type="button" id="saveBtn">Enregistrer</button>
+      <button type="button" id="backFromProfile" class="backBtn">Retour</button>
+    </form>
+
+    <div id="alertSection" class="hidden">
+      <p>📍 Recherche de votre position...</p>
+      <div id="locationResult"></div>
+      <div class="send-buttons hidden" id="sendButtons">
+        <a href="#" target="_blank" class="wa" id="waLink">Envoyer WhatsApp</a>
+        <a href="#" id="smsLink" class="sms">Envoyer SMS</a>
+        <a href="#" id="emailLink" class="mail">Envoyer Email</a>
+      </div>
+      <button type="button" id="backFromDanger" class="backBtn">Retour</button>
+    </div>
+  </div>
+
+  <script>
+    const mainMenu = document.getElementById("mainMenu");
+    const profileForm = document.getElementById("profileForm");
+    const alertSection = document.getElementById("alertSection");
+    const locationResult = document.getElementById("locationResult");
+    const sendButtons = document.getElementById("sendButtons");
+
+    // Navigation
+    document.getElementById("profileBtn").onclick = () => {
+      mainMenu.classList.add("hidden");
+      profileForm.classList.remove("hidden");
+    };
+
+    document.getElementById("dangerBtn").onclick = () => {
+      mainMenu.classList.add("hidden");
+      alertSection.classList.remove("hidden");
+      sendButtons.classList.add("hidden");
+      detectLocation();
+    };
+
+    document.getElementById("backFromProfile").onclick = () => {
+      profileForm.classList.add("hidden");
+      mainMenu.classList.remove("hidden");
+    };
+
+    document.getElementById("backFromDanger").onclick = () => {
+      alertSection.classList.add("hidden");
+      mainMenu.classList.remove("hidden");
+    };
+
+    // Enregistrement profil
+    document.getElementById("saveBtn").onclick = () => {
+      const data = {
+        firstName: document.getElementById("firstName").value,
+        lastName: document.getElementById("lastName").value,
+        birthDate: document.getElementById("birthDate").value,
+        birthPlace: document.getElementById("birthPlace").value,
+        maritalStatus: document.getElementById("maritalStatus").value,
+        emergencyContact: document.getElementById("emergencyContact").value
+      };
+
+      if (Object.values(data).some(v => !v)) {
+        alert("⚠️ Remplis tous les champs.");
+        return;
+      }
+
+      localStorage.setItem("profilSoudania", JSON.stringify(data));
+      alert("✅ Profil enregistré !");
+      profileForm.classList.add("hidden");
+      mainMenu.classList.remove("hidden");
+    };
+
+    // Localisation + message
+    function detectLocation() {
+      locationResult.innerHTML = "Obtention de la position...";
+      if (!navigator.geolocation) {
+        locationResult.innerHTML = "⚠️ Géolocalisation non supportée.";
+        return;
+      }
+
+      navigator.geolocation.getCurrentPosition(position => {
+        const { latitude, longitude } = position.coords;
+        const profil = JSON.parse(localStorage.getItem("profilSoudania")) || {};
+        const fullName = profil.firstName ? `${profil.firstName} ${profil.lastName}` : "Nom inconnu";
+
+        const alertMsg = `🔴 ALERTE ! Je suis en danger.\nNom : ${fullName}\nCoordonnées : ${latitude.toFixed(5)}, ${longitude.toFixed(5)}\n📍 https://www.google.com/maps?q=${latitude},${longitude}\nContactez immédiatement les secours !`;
+
+        locationResult.innerHTML = `
+          ✅ Position détectée<br>
+          📍 Latitude : ${latitude.toFixed(5)}<br>
+          📍 Longitude : ${longitude.toFixed(5)}<br><br>
+
+          🚓 <strong>Poste de Police Central</strong><br>
+          📞 +235 86504900<br>
+          📍 Distance estimée : 0.8 km<br><br>
+
+          🏥 <strong>Centre de Santé Municipal</strong><br>
+          📞 +235 86504900<br>
+          📍 Distance estimée : 1.2 km<br><br>
+
+          🔗 <a href="https://www.google.com/maps?q=${latitude},${longitude}" target="_blank">Voir sur Google Maps</a>
+        `;
+
+        // Liens de partage
+        document.getElementById("waLink").href = `https://wa.me/?text=${encodeURIComponent(alertMsg)}`;
+        document.getElementById("smsLink").href = `sms:+23566223344?body=${encodeURIComponent(alertMsg)}`;
+        document.getElementById("emailLink").href = `mailto:?subject=ALERTE%20DANGER&body=${encodeURIComponent(alertMsg)}`;
+        sendButtons.classList.remove("hidden");
+
+      }, error => {
+        locationResult.innerText = "❌ Erreur : " + error.message;
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    }
+  </script>
+</body>
+</html>
